@@ -25,7 +25,9 @@ function parseBody(req) {
     req.on('error',reject);
   });
 }
-const AUTH_REQUIRED=process.env.AUTH_REQUIRED==="true", USERS=path.join(__dirname,"data","users.json"), SECRET=process.env.SESSION_SECRET||"development-only-change-me";
+const AUTH_REQUIRED=process.env.AUTH_REQUIRED==="true", USERS=path.join(__dirname,"data","users.json");
+const SECRET=process.env.SESSION_SECRET||(AUTH_REQUIRED?"":crypto.randomBytes(32).toString("hex"));
+if(AUTH_REQUIRED&&SECRET.length<32){console.error("SESSION_SECRET must be set to a random value of at least 32 characters when AUTH_REQUIRED=true");process.exit(1)}
 function getUsers(){fs.mkdirSync(path.dirname(USERS),{recursive:true});if(!fs.existsSync(USERS))fs.writeFileSync(USERS,"[]");return JSON.parse(fs.readFileSync(USERS,"utf8"))}
 function makeToken(user){const p=Buffer.from(JSON.stringify({sub:user.id,email:user.email,exp:Date.now()+86400000})).toString("base64url");return p+"."+crypto.createHmac("sha256",SECRET).update(p).digest("base64url")}
 function getUser(req){const h=req.headers.authorization||"",p=h.startsWith("Bearer ")?h.slice(7).split("."):[];if(p.length!==2)return null;const sig=crypto.createHmac("sha256",SECRET).update(p[0]).digest("base64url"),provided=Buffer.from(p[1]);if(provided.length!==Buffer.byteLength(sig)||!crypto.timingSafeEqual(Buffer.from(sig),provided))return null;try{const v=JSON.parse(Buffer.from(p[0],"base64url").toString());return v.exp>Date.now()?v:null}catch{return null}}
