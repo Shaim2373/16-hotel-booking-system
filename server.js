@@ -31,6 +31,10 @@ function parseBody(req) {
     req.on('error',reject);
   });
 }
+const AUTH_REQUIRED=process.env.AUTH_REQUIRED==="true", USERS=path.join(__dirname,"data","users.json"), SECRET=process.env.SESSION_SECRET||"development-only-change-me";
+function getUsers(){fs.mkdirSync(path.dirname(USERS),{recursive:true});if(!fs.existsSync(USERS))fs.writeFileSync(USERS,"[]");return JSON.parse(fs.readFileSync(USERS,"utf8"))}
+function makeToken(user){const p=Buffer.from(JSON.stringify({sub:user.id,email:user.email,exp:Date.now()+86400000})).toString("base64url");return p+"."+crypto.createHmac("sha256",SECRET).update(p).digest("base64url")}
+function getUser(req){const h=req.headers.authorization||"",p=h.startsWith("Bearer ")?h.slice(7).split("."):[];if(p.length!==2)return null;const sig=crypto.createHmac("sha256",SECRET).update(p[0]).digest("base64url"),provided=Buffer.from(p[1]);if(provided.length!==Buffer.byteLength(sig)||!crypto.timingSafeEqual(Buffer.from(sig),provided))return null;try{const v=JSON.parse(Buffer.from(p[0],"base64url").toString());return v.exp>Date.now()?v:null}catch{return null}}
 function validate(value,partial=false) {
   if(!value||typeof value!=='object'||Array.isArray(value)) return 'Body must be a JSON object';
   for(const key of Object.keys(value)) if(!FIELDS.includes(key)) return 'Unknown field: '+key;
@@ -44,6 +48,11 @@ function validate(value,partial=false) {
 }
 const app=http.createServer(async(req,res)=>{
   const url=new URL(req.url,'http://localhost');
+  if(req.method==="POST"&&url.pathname==="/api/auth/register"){try{const b=await parseBody(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||"");if(!/^\\S+@\\S+\\.\\S+$/.test(email)||password.length<10)return send(res,400,{error:"Valid email and password (10+ chars) required"});const all=getUsers();if(all.some(x=>x.email===email))return send(res,409,{error:"Email already registered"});const salt=crypto.randomBytes(16),hash=crypto.scryptSync(password,salt,64),user={id:crypto.randomUUID(),email,salt:salt.toString("hex"),hash:hash.toString("hex")};all.push(user);fs.writeFileSync(USERS,JSON.stringify(all,null,2));return send(res,201,{token:makeToken(user),user:{id:user.id,email}})}catch{return send(res,400,{error:"Invalid registration request"})}}
+  if(req.method==="POST"&&url.pathname==="/api/auth/login"){try{const b=await parseBody(req),email=String(b.email||"").trim().toLowerCase(),password=String(b.password||""),user=getUsers().find(x=>x.email===email);if(!user)return send(res,401,{error:"Invalid credentials"});const actual=crypto.scryptSync(password,Buffer.from(user.salt,"hex"),64);if(!crypto.timingSafeEqual(actual,Buffer.from(user.hash,"hex")))return send(res,401,{error:"Invalid credentials"});return send(res,200,{token:makeToken(user),user:{id:user.id,email}})}catch{return send(res,400,{error:"Invalid login request"})}}
+  if(req.method==="GET"&&url.pathname==="/api/auth/me"){const who=getUser(req);return who?send(res,200,{user:{id:who.sub,email:who.email}}):send(res,401,{error:"Unauthorized"})}
+
+  if(AUTH_REQUIRED&&url.pathname.startsWith("/api/"+ENTITY)&&!getUser(req))return send(res,401,{error:"Authentication required"});
   if(req.method==='GET'&&url.pathname==='/api/health') return send(res,200,{ok:true,service:"16-hotel-booking-system",time:new Date().toISOString()});
   if(!url.pathname.startsWith('/api/'+ENTITY)) return send(res,404,{error:'Route not found'});
   let rows; try{rows=readAll();}catch{return send(res,500,{error:'Could not read data store'});}
