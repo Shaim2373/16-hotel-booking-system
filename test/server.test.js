@@ -52,12 +52,12 @@ test('AUTH_REQUIRED protects CRUD routes and accepts a valid bearer token',()=>{
   const server=app.listen(0,async()=>{
    const base='http://127.0.0.1:'+server.address().port;
    try{
-    const denied=await fetch(base+'/api/bookings');
+    const denied=await fetch(base+'/api/rooms');
     if(denied.status!==401)throw new Error('Unauthenticated CRUD should return 401; got '+denied.status);
     const registration=await fetch(base+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'auth-check@example.test',password:'CI-test-password-2026'})});
     if(registration.status!==201)throw new Error('Registration failed: '+registration.status);
     const session=await registration.json();
-    const allowed=await fetch(base+'/api/bookings',{headers:{authorization:'Bearer '+session.token}});
+    const allowed=await fetch(base+'/api/rooms',{headers:{authorization:'Bearer '+session.token}});
     if(allowed.status!==200)throw new Error('Valid bearer token should allow CRUD; got '+allowed.status);
     server.close(()=>process.exit(0));
    }catch(error){console.error(error);server.close(()=>process.exit(1))}
