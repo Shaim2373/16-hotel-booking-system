@@ -42,3 +42,27 @@ test('protected deployment fails closed without SESSION_SECRET',()=>{
  assert.equal(result.status,1);
  assert.match(result.stderr,/SESSION_SECRET must be set/);
 });
+
+test('AUTH_REQUIRED protects CRUD routes and accepts a valid bearer token',()=>{
+ const {spawnSync}=require('node:child_process');
+ const script=`
+  process.env.AUTH_REQUIRED='true';
+  process.env.SESSION_SECRET='ci-only-session-secret-which-is-long-enough-123456';
+  const {app}=require('./server');
+  const server=app.listen(0,async()=>{
+   const base='http://127.0.0.1:'+server.address().port;
+   try{
+    const denied=await fetch(base+'/api/bookings');
+    if(denied.status!==401)throw new Error('Unauthenticated CRUD should return 401; got '+denied.status);
+    const registration=await fetch(base+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'auth-check@example.test',password:'CI-test-password-2026'})});
+    if(registration.status!==201)throw new Error('Registration failed: '+registration.status);
+    const session=await registration.json();
+    const allowed=await fetch(base+'/api/bookings',{headers:{authorization:'Bearer '+session.token}});
+    if(allowed.status!==200)throw new Error('Valid bearer token should allow CRUD; got '+allowed.status);
+    server.close(()=>process.exit(0));
+   }catch(error){console.error(error);server.close(()=>process.exit(1))}
+  });
+ `;
+ const result=spawnSync(process.execPath,['-e',script],{cwd:process.cwd(),encoding:'utf8',timeout:15000});
+ assert.equal(result.status,0,result.stderr||result.stdout||'Protected API subprocess failed');
+});
