@@ -35,3 +35,10 @@ test('registration, login and current-user authentication work',async()=>{
  const tampered=await fetch(base+'/api/auth/me',{headers:{authorization:'Bearer '+session.token+'.tampered'}});
  assert.equal(tampered.status,401);
 });
+
+test('protected deployment fails closed without SESSION_SECRET',()=>{
+ const {spawnSync}=require('node:child_process');
+ const result=spawnSync(process.execPath,['-e',"process.env.AUTH_REQUIRED='true';delete process.env.SESSION_SECRET;require('./server')"],{cwd:process.cwd(),encoding:'utf8'});
+ assert.equal(result.status,1);
+ assert.match(result.stderr,/SESSION_SECRET must be set/);
+});
