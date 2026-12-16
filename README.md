@@ -50,7 +50,7 @@ npm start
 Room records use SQLite in `data/app.sqlite`; account hashes are stored in `data/users.json`.
 
 ## Scope
-This is a portfolio hotel management demo, not a production booking or payment platform. Add reservation inventory/overlap validation, guest-specific records, payment provider integration, HTTPS, backups and monitoring before production use.
+Authenticated accounts currently share the same application workspace; per-user tenant/record ownership isolation is not implemented. This is a portfolio hotel management demo, not a production booking or payment platform. Add reservation inventory/overlap validation, guest-specific records, payment provider integration, HTTPS, backups and monitoring before production use.
 
 ## Stack
 HTML · CSS · Vanilla JavaScript · Node.js · SQLite · Node test runner
