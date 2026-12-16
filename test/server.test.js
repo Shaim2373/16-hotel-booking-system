@@ -68,3 +68,13 @@ test('AUTH_REQUIRED protects CRUD routes and accepts a valid bearer token',()=>{
  const result=spawnSync(process.execPath,['-e',script],{cwd:process.cwd(),encoding:'utf8',timeout:15000});
  assert.equal(result.status,0,result.stderr||result.stdout||'Protected API subprocess failed');
 });
+
+test('homepage serves the connected application UI',async()=>{
+ const response=await fetch(base+'/');
+ assert.equal(response.status,200);
+ assert.match(response.headers.get('content-type')||'',/text\/html/);
+ const html=await response.text();
+ assert.match(html,/API_BASE/);
+ assert.match(html,/\/api\//);
+ assert.match(html,/rooms/);
+});
