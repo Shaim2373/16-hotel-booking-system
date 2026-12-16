@@ -46,7 +46,7 @@ npm start
 ```
 
 ## Not included yet
-Reservation records, date availability, overlapping booking prevention, guest management, payment processing, cancellation policies and per-user booking isolation. This is not a complete hotel booking platform.
+All authenticated users currently share the same dataset; per-user record ownership/isolation is not implemented. Reservation records, date availability, overlapping booking prevention, guest management, payment processing, cancellation policies and per-user booking isolation. This is not a complete hotel booking platform.
 
 ## Stack
 HTML · CSS · Vanilla JavaScript · Node.js · SQLite · Node test runner
