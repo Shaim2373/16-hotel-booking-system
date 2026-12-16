@@ -1,16 +1,14 @@
-# Staywise — Hotel Booking Management
+# Staywise — Room Management MVP
 
-A hotel room and reservation portfolio application with a Node.js REST API and SQLite persistence.
+A hotel room management portfolio MVP with a Node.js REST API and SQLite persistence.
 
-## Features
-- Browse sample rooms and select dates
-- Calculate stay totals and create/cancel demo reservations in the UI
-- REST API for room record CRUD and search
+## Implemented
+- Create, edit, delete and search room records
+- Room name, occupancy and nightly-rate fields
 - SQLite persistence for API records
 - Register/login interface with bearer-token storage
 - Optional API authentication enforcement
-
-No real payment processing or live availability integration is included.
+- Responsive interface and safe text rendering
 
 ## Run locally
 Requirements: Node.js 20+ and npm.
@@ -32,8 +30,8 @@ Open http://localhost:3000.
 - `DELETE /api/rooms/:id`
 - `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`
 
-## Authentication and storage
-Authentication is optional by default. To require a valid bearer token for room API routes, set `AUTH_REQUIRED=true` and provide a random `SESSION_SECRET` of at least 32 characters.
+## Authentication and data
+Authentication is optional by default. Set `AUTH_REQUIRED=true` and a random `SESSION_SECRET` of at least 32 characters to protect room API routes. Room records use `data/app.sqlite`; password hashes use `data/users.json`.
 
 Bash:
 ```bash
@@ -47,10 +45,8 @@ $env:SESSION_SECRET="replace-with-a-random-secret-at-least-32-chars"
 npm start
 ```
 
-Room records use SQLite in `data/app.sqlite`; account hashes are stored in `data/users.json`.
-
-## Scope
-Authenticated accounts currently share the same application workspace; per-user tenant/record ownership isolation is not implemented. This is a portfolio hotel management demo, not a production booking or payment platform. Add reservation inventory/overlap validation, guest-specific records, payment provider integration, HTTPS, backups and monitoring before production use.
+## Not included yet
+Reservation records, date availability, overlapping booking prevention, guest management, payment processing, cancellation policies and per-user booking isolation. This is not a complete hotel booking platform.
 
 ## Stack
 HTML · CSS · Vanilla JavaScript · Node.js · SQLite · Node test runner
