@@ -54,6 +54,8 @@ test('AUTH_REQUIRED protects CRUD routes and accepts a valid bearer token',()=>{
    try{
     const denied=await fetch(base+'/api/rooms');
     if(denied.status!==401)throw new Error('Unauthenticated CRUD should return 401; got '+denied.status);
+    const malformed=await fetch(base+'/api/rooms',{headers:{authorization:'Bearer a.b'}});
+    if(malformed.status!==401)throw new Error('Malformed bearer token should return 401; got '+malformed.status);
     const registration=await fetch(base+'/api/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:'auth-check@example.test',password:'CI-test-password-2026'})});
     if(registration.status!==201)throw new Error('Registration failed: '+registration.status);
     const session=await registration.json();
