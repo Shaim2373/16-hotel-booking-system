@@ -4,21 +4,15 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const Database = require('better-sqlite3');
 const PORT = Number(process.env.PORT || 3000);
 const ENTITY = "rooms";
 const FIELDS = ["name","occupancy","nightlyRate"];
 const SEED = [{"id":"r1","name":"City View King","occupancy":2,"nightlyRate":129}];
 const FILE = path.join(__dirname, 'data', ENTITY + '.json');
-function readAll() {
-  fs.mkdirSync(path.dirname(FILE), {recursive:true});
-  if (!fs.existsSync(FILE)) fs.writeFileSync(FILE, JSON.stringify(SEED,null,2));
-  return JSON.parse(fs.readFileSync(FILE,'utf8'));
-}
-function writeAll(rows) {
-  const tmp = FILE + '.tmp';
-  fs.writeFileSync(tmp,JSON.stringify(rows,null,2));
-  fs.renameSync(tmp,FILE);
-}
+const db=new Database(path.join(__dirname,"data","app.sqlite"));db.pragma("journal_mode = WAL");db.exec("CREATE TABLE IF NOT EXISTS records(id TEXT PRIMARY KEY,payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS app_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL); CREATE TABLE IF NOT EXISTS schema_migrations(version INTEGER PRIMARY KEY,applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP); INSERT OR IGNORE INTO schema_migrations(version) VALUES(1); INSERT OR IGNORE INTO app_meta(key,value) VALUES('seeded','0')");
+function readAll(){let rows=db.prepare("SELECT payload FROM records ORDER BY rowid DESC").all().map(x=>JSON.parse(x.payload));const seeded=db.prepare("SELECT value FROM app_meta WHERE key='seeded'").get();if(seeded.value==="0"){if(SEED.length)writeAll(SEED);db.prepare("UPDATE app_meta SET value='1' WHERE key='seeded'").run();rows=db.prepare("SELECT payload FROM records ORDER BY rowid DESC").all().map(x=>JSON.parse(x.payload))}return rows}
+function writeAll(rows){const tx=db.transaction(()=>{db.prepare("DELETE FROM records").run();const ins=db.prepare("INSERT INTO records(id,payload) VALUES(?,?)");for(const row of rows)ins.run(row.id,JSON.stringify(row))});tx()}
 function send(res,status,payload) {
   res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});
   res.end(JSON.stringify(payload));
